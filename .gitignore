@@ -44,3 +44,27 @@ node_modules/
 # prize figures, the field size and the cross-project scheduling, none of which
 # belongs in a public repository.
 /cognizant/
+
+# The superseded drafts of the Cognizant submission materials, and the internal
+# working documents. They are kept locally and deliberately not published: the
+# v1 and v2 drafts still carry the old numbers (3,894 comments, 123 citation
+# entries, 39 of 107 answers citing a brand), and a repository that says both
+# 3,894 and 7,114 contradicts itself.
+submissions/cognizant/01-technical-proposal.md
+submissions/cognizant/01-technical-proposal_v2.md
+submissions/cognizant/02-ppt-outline.md
+submissions/cognizant/02-ppt-outline_v2.md
+submissions/cognizant/03-demo-video-script.md
+submissions/cognizant/03-demo-video-script_v2.md
+submissions/cognizant/04-qa-answers.md
+submissions/cognizant/04-qa-answers_v2.md
+submissions/cognizant/05-cn-mirror.md
+submissions/cognizant/05-cn-mirror_v2.md
+submissions/cognizant/06-submission-checklist.md
+submissions/cognizant/06-submission-checklist_v2.md
+submissions/cognizant/07-v2-change-log.md
+submissions/cognizant/08-canonical-numbers-change-list.md
+submissions/cognizant/08-citation-audit.md
+submissions/cognizant/08-tbd-fill-sheet.md
+submissions/cognizant/payout.md
+submissions/cognizant/stage-one-checklist.md
