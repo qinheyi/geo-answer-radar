@@ -1,0 +1,83 @@
+{
+  "brand": "GEO Answer Radar",
+  "networks": [
+    {
+      "name": "geo_radar",
+      "front_man": "geo_analyst",
+      "hocon": "./geo_radar.network.json",
+      "description": "An open agentic web site where any other agentic website can query brand insight — for any product question it returns how AI assistants answered it, which brands they cited, and the traceable real-review evidence behind those answers, with platform, original post and timestamp provenance.",
+      "tags": [
+        "agentified-website",
+        "brand-visibility",
+        "geo",
+        "snapshot"
+      ],
+      "sample_queries": [
+        "Which brands get cited when AI assistants answer 肌酸每日摄入量?",
+        "How did Yuanbao answer 肌酸每日摄入量, and what did it cite?",
+        "Show the citation matrix for ON 奥普帝蒙.",
+        "What did real buyers say about 蛋白粉空腹吃伤胃吗?",
+        "Which source domains does Doubao draw on for 肌酸会导致长痘吗?",
+        "Crawl Taobao right now for fresh reviews — can you do that?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://openrouter.ai/api/v1",
+    "publisher_funded": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Read-only snapshot tools. This site calls no partner site; other agent sites may call its three reads through bridge/action-bridge.html."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "geo_radar",
+    "front_man": "geo_analyst",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host. The three reads are exposed to other agent sites through bridge/action-bridge.html instead."
+  },
+  "theme": {
+    "primary": "#4cc2ff"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "geo_radar",
+        "front_man": "geo_analyst",
+        "aliases": [
+          "geo_radar",
+          "geo_analyst"
+        ],
+        "url": "geo_radar"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_geo_answers",
+      "get_citation_matrix",
+      "get_review_evidence"
+    ]
+  }
+}

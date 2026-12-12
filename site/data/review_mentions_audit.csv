@@ -1,0 +1,27 @@
+brand,aliases,raw_comment_hits,published_review_mentions,raw_title_hits,published_review_posts,published_review_rows,root_comment_hits,verdict
+康比特,康比特,133,133,1207,13,1340,康比特=133,CONFIRMED: the published count matches the raw corpus
+湃力维,湃力维 | SPARKLEVITA,0,0,0,0,0,力维=1,CONFIRMED ZERO: no alias occurs in any comment text
+ON 奥普帝蒙,奥普帝蒙 | ON金标 | ON,10,10,291,2,301,奥普帝蒙=1,CONFIRMED: the published count matches the raw corpus
+ON海外,ON海外,0,0,0,0,0,ON=10,CONFIRMED ZERO: no alias occurs in any comment text
+汤臣倍健,汤臣倍健,0,0,0,0,0,汤臣=0,CONFIRMED ZERO: no alias occurs in any comment text
+Myprotein,Myprotein | myprotein | myprotein海外,4,4,100,1,104,protein=7; myprotein=2,CONFIRMED: the published count matches the raw corpus
+维力维,维力维,1,1,0,0,1,力维=1,CONFIRMED: the published count matches the raw corpus
+诺特兰德,诺特兰德,35,35,257,4,292,诺特兰德=35,CONFIRMED: the published count matches the raw corpus
+肌肉科技,肌肉科技 | Muscletech,31,31,0,0,31,肌肉科技=31,CONFIRMED: the published count matches the raw corpus
+美嘉年,美嘉年,0,0,0,0,0,美嘉=0,CONFIRMED ZERO: no alias occurs in any comment text
+foyes,foyes | FoYes | FOYES,87,87,733,10,820,foyes=60,CONFIRMED: the published count matches the raw corpus
+allmax,allmax | Allmax | ALLMAX,26,26,100,1,126,allmax=17,CONFIRMED: the published count matches the raw corpus
+纽特舒玛,纽特舒玛,1,1,0,0,1,纽特=1,CONFIRMED: the published count matches the raw corpus
+康恩贝,康恩贝,0,0,0,0,0,康恩=0,CONFIRMED ZERO: no alias occurs in any comment text
+狄马泰斯,狄马泰斯 | DYMATIZE,0,0,0,0,0,狄马泰斯=0,CONFIRMED ZERO: no alias occurs in any comment text
+赛霸,赛霸,10,10,0,0,10,赛霸=10,CONFIRMED: the published count matches the raw corpus
+安利纽崔莱,纽崔莱,1,1,0,0,1,纽崔莱=1; 安利=10,CONFIRMED: the published count matches the raw corpus
+Swisse 斯维诗,Swisse | swisse | 斯维诗,1,1,93,1,94,swisse=1; 斯维诗=0,CONFIRMED: the published count matches the raw corpus
+元素力,元素力,0,0,0,0,0,元素=5,"CONFIRMED ZERO (documented false positive root): the root 元素 also occurs in 微量元素 (trace elements), a different concept"
+肌肉博士,肌肉博士,15,15,420,2,435,肌肉博士=15,CONFIRMED: the published count matches the raw corpus
+卓岳博士,卓岳博士,0,0,0,0,0,卓岳=0,CONFIRMED ZERO: no alias occurs in any comment text
+潘海威元,潘海威元,0,0,0,0,0,潘海=0,CONFIRMED ZERO: no alias occurs in any comment text
+训练怪兽,训练怪兽,120,120,1025,6,1145,训练怪兽=120,CONFIRMED: the published count matches the raw corpus
+同仁堂,同仁堂,0,0,0,0,0,同仁堂=0,CONFIRMED ZERO: no alias occurs in any comment text
+雀巢健康科学,雀巢健康科学,0,0,0,0,0,雀巢=1,"CONFIRMED ZERO (documented false positive root): the root 雀巢 also occurs in 雀巢咖啡 (Nescafe), a different entity from the nutrition division"
+雅培科学营养,雅培科学营养,0,0,0,0,0,雅培=0,CONFIRMED ZERO: no alias occurs in any comment text

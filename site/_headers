@@ -1,0 +1,27 @@
+# Public files other agent sites may read.
+/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/geo_radar.network.json
+  Access-Control-Allow-Origin: *
+/links.json
+  Access-Control-Allow-Origin: *
+/agent-mcp.json
+  Access-Control-Allow-Origin: *
+/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+
+# The coded-tool sandbox worker needs a strict policy of its own. The runtime
+# refuses to run a tool worker without it.
+/runtime/sandbox-worker.js
+  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'
+
+# No X-Frame-Options and no frame-ancestors anywhere: another agent site loads
+# bridge/action-bridge.html in a hidden frame, and a frame-blocking header would
+# stop it.
+
+# Ordinary hardening for the page itself.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

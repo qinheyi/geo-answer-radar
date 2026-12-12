@@ -1,0 +1,46 @@
+# The competition working set that is not part of this repository.
+#
+# The NFL Big Data Bowl 2027 project has its own repository, with its own frozen
+# pre-registration: nfl/ is not part of this one.
+nfl/
+
+# The raw working copy of the review corpus. The published, desensitised copy
+# that the site ships is in site/data/, and its README documents every field.
+# This one is the input the desensitisation was derived from.
+data/*
+!data/README.md
+
+# Internal working notes: the strategy board, the daily reports to Eason, the
+# competition calendar and the playbook drafts. None of it is part of the work
+# this repository publishes.
+docs/
+reports/
+# The organisers' own starter repository, vendored read-only as the reference for the
+# official runtime and the community index. It is their repository, not ours.
+agentic-web/
+# Internal notes written for the person running this project.
+上镜前自检.md
+账号注册清单.md
+index.html
+competitions/
+champions/
+icpc/
+resources/
+scripts/
+
+# The runtime bundle is a build artefact: the build regenerates it from the
+# organisers' runtime sources, so it is not part of what we commit.
+site/runtime/generated/
+
+# Dependencies and machine noise.
+node_modules/
+.DS_Store
+*.log
+
+# Scratch folder the judge-path checks write into.
+.judge-tmp/
+
+# Internal feasibility study and working plan for this submission. They carry the
+# prize figures, the field size and the cross-project scheduling, none of which
+# belongs in a public repository.
+/cognizant/

@@ -1,0 +1,30 @@
+# Publisher-funded LLM proxy for GEO Answer Radar.
+#
+# Deploy:
+#   npm install -g wrangler
+#   wrangler deploy
+#
+# Then set the manifest to publisher-funded mode (see ../scripts/set-mode.mjs) and
+# put the worker address in llm_router.base_url.
+
+name = "geo-answer-radar-llm-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# The free GLM Flash model by default: no key budget is spent by the site owner.
+# Swap these two to switch backend; nothing else changes.
+UPSTREAM_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
+UPSTREAM_MODEL = "glm-4.7-flash"
+
+# Budget of the free route.
+DAILY_REQUEST_CAP = "300"
+PER_MINUTE_PER_IP = "6"
+MAX_TOKENS = "2048"
+
+# The origin allowed to call this worker. Use "*" only for a local demo.
+ALLOWED_ORIGIN = "*"
+
+# The upstream key is a secret, never a var. Set it with:
+#   wrangler secret put LLM_API_KEY
+# It never reaches the browser: the manifest's byok_router points elsewhere.

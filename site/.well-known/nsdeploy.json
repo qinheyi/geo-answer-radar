@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "geo_radar",
+      "front_man": "geo_analyst",
+      "aliases": [
+        "geo_radar",
+        "geo_analyst"
+      ],
+      "url": "geo_radar"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

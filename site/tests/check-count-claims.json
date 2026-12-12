@@ -1,0 +1,106 @@
+{
+  "note": "Every document that states how many contract checks guard this project must state the real number. The data-contract test reads this file, takes the number out of each document and compares it with the number the test actually runs, so a stale count fails the build instead of reaching a judge. `site/scripts/sync-check-counts.mjs` writes the real number back into these documents.",
+  "counts": {
+    "data": {
+      "label": "data-contract checks",
+      "test": "site/tests/data-contract.test.mjs",
+      "summary": "checks passed"
+    },
+    "action": {
+      "label": "action-contract checks",
+      "test": "site/tests/action-contract.test.mjs",
+      "summary": "checks passed"
+    },
+    "metrics": {
+      "label": "canonical metrics",
+      "source": "data/metrics.json"
+    }
+  },
+  "patterns": {
+    "data": [
+      "data-contract\\.test\\.mjs` \\((\\d+) checks\\)",
+      "\\*\\*(\\d+) data-contract checks\\*\\*",
+      "(\\d+) assertions in `site/tests/data-contract\\.test\\.mjs`",
+      "asserted by (\\d+) checks in `site/tests/data-contract\\.test\\.mjs`",
+      "(\\d+) assertions in total",
+      "The data-contract count is (\\d+)",
+      "data-contract（(\\d+) 断言",
+      "逐条断言（(\\d+) 项）",
+      "数据契约断言数为 (\\d+)",
+      "data-contract\\.test\\.mjs`\\s*(?:的)?\\s*(\\d+) 条",
+      "data-contract\\.test\\.mjs`\\s*的\\s*[*_`]*(\\d+)\\s*[*_`]*\\s*条数据契约断言",
+      "(\\d+)\\s*条数据契约断言守护"
+    ],
+    "action": [
+      "action-contract\\.test\\.mjs` \\((\\d+) checks\\)"
+    ],
+    "metrics": [
+      "锁死 (\\d+) 个权威数字",
+      "(\\d+) canonical metrics are locked"
+    ]
+  },
+  "documents": [
+    {
+      "file": "data/README.md",
+      "counts": [
+        "data"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/00-real-data-factsheet.md",
+      "counts": [
+        "data"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/08-canonical-numbers-change-list.md",
+      "counts": [
+        "data",
+        "action"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/06-submission-checklist_v2.md",
+      "counts": [
+        "data"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/06-submission-checklist_v3.md",
+      "counts": [
+        "data"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/07-v2-change-log.md",
+      "counts": [
+        "data"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/07_v3-change-log.md",
+      "counts": [
+        "data"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/05-cn-mirror_v3.md",
+      "counts": [
+        "data"
+      ]
+    },
+    {
+      "file": "README.md",
+      "counts": [
+        "data",
+        "metrics"
+      ]
+    },
+    {
+      "file": "submissions/cognizant/05-cn-mirror_v2.md",
+      "counts": [
+        "data"
+      ]
+    }
+  ]
+}
