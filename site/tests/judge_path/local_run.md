@@ -234,6 +234,10 @@ spec §6 check 3「call an internal agent and a grounded capability」里的 gro
 | 5 | `site/site.js` | `AssistantMount.start()` 里加事件委托，监听 `.radar-chip-btn` | 让 4 生效 | 否 |
 | 6 | `site/transcript.js` | `matchTrace` 改为**先按工具名匹配**（`calledTools` + `findByTool`），命中不到再退回原来的指纹扫描 | 断点 3：让卡片跟着"助手实际选的那个工具"走，拒绝态才露得出来 | 否：渲染层内部逻辑 |
 | 7 | `site/styles.css` | 加 `.radar-chip-btn`、`.radar-evidence` 样式 | 让按钮和证据面板看得见 | 否 |
+| 8 | `site/verdict.js`（新增） | 三个 action 的判定：`verdict` / `reason` / `would_need`，取值只有 `verified` / `refused` / `not covered` | 把提案里的 Refuser 变成真的判定，并让它随 API 载荷走 | 否：判定在 action 层，数据层 `radar-data.js` 一行未动 |
+| 9 | `site/site-actions.js` + `site/bridge/bridge-actions.js` | 每个 execute 把判定挂到结果顶层 | 页面与 bridge 同一套判定，peer 站点也能读到 | 否：名字、输入 schema、返回结构只**多**了字段 |
+| 10 | `site/transcript.js` | 卡片上渲染判定标签；`refused` / `not covered` 连 reason 与 would_need 一起显示；runtime 的跨来源拒绝也用同一套样式渲染 | 判定要看得见，不能藏在脚注里 | 否 |
+| 11 | `site/styles.css` | `.radar-verdict` 三种色调 | 绿=verified、红=refused、琥珀=not covered | 否 |
 
 ### 修完之后，复验到的关键数字
 
@@ -244,15 +248,98 @@ spec §6 check 3「call an internal agent and a grounded capability」里的 gro
 | 点 `诺特兰德` | `诺特兰德: 5 answers cite it · 35 comments name it · 4 product pages in the corpus.` + 8 条真实评论（平台 + 日期 + 原帖链接） ✅ |
 | 点 `康比特` | `康比特: 21 answers cite it · 133 comments name it · 13 product pages in the corpus.` ✅ |
 | 问接不住的问题 | 卡片变成 `No snapshot question matches that wording. The snapshot covers 22 questions.` ✅ |
+| 三个 action 的判定 | 每个结果顶层都有 `verdict` + `reason`；`refused` / `not covered` 另带 `would_need` ✅ |
+| 判定在页面上 | 卡片上有可见标签：绿 `VERIFIED` / 红 `REFUSED` / 琥珀 `NOT COVERED`，后两者带 reason 与 `Would need:` ✅ |
+| peer 站点拿到的判定 | 与页面一致（实测 8098 → 8099：`verdict=not covered`，理由带 7,114）✅ |
 
 ---
 
-## 7. 还没修、需要主会话定的两件事
+## 7. 跨来源的第二个否决：验证 + 渲染
 
-1. **没有独立的 Refuser agent。** `geo_radar.hocon` 只有一个 `geo_analyst`。
-   视频 01:34–01:58 那句"a front desk, a collector, a matrix analyst, a reporter, and one seat
-   that can say no"，以及 00:50–01:00 整段，现在都没有实现可以拍。
-   本次只在**渲染层**把"没有匹配"这个已有的真拒绝态显示出来，没有伪造一个否决动作。
+### 7.1 现在的表现：拒绝是即时的、看得见的，不是超时
+
+用一个**真的第二 origin**（`127.0.0.1:8098`，独立静态服务器）按 `nsdeploy-actions-v1` 协议
+调本站的 bridge；再用一个**把 `callerOrigins` 收窄**的一次性副本（`127.0.0.1:8097`）做拒绝用例。
+两次都是真实浏览器、真实跨域、真实协议：
+
+**允许的 origin**（`site/tests/judge_path/peer/index.html` → 本站 8099）：
+
+```
+caller origin: http://127.0.0.1:8098
+connected in 166 ms
+catalog (3): get_citation_matrix, get_geo_answers, get_review_evidence
+ok   get_citation_matrix in 24 ms -> verdict=verified | 24 brand(s) are listed as cited …
+ok   get_geo_answers in 52 ms -> verdict=verified | No brand is asserted without a citation …
+ok   get_review_evidence in 58 ms -> verdict=not covered | The 7,114 published comments hold no comment for 湃力维 …
+```
+
+**被拒绝的 origin**（同一份 peer 页 → 收窄了策略的副本 8097）：
+
+```
+connected in 169 ms
+catalog (0): — none exposed to this caller —
+FAIL get_citation_matrix in 0 ms -> Action is not exposed to this caller.
+FAIL get_geo_answers in 0 ms -> Action is not exposed to this caller.
+FAIL get_review_evidence in 1 ms -> Action is not exposed to this caller.
+```
+
+**结论：提案那句话成立。** 拒绝在 **0–1 ms** 内返回，连接 169 ms，没有 15 秒/180 秒的超时。
+但它是一条**没有结构的错误字符串**，peer 站点只能看到 "Action is not exposed to this caller."，
+不知道这是拒绝、也不知道要什么才能通过。
+
+### 7.2 现在：拒绝也被渲染成同一套判定
+
+`site/verdict.js` 的 `refusalVerdict()` 把 runtime 真正会打出来的四条拒绝字符串翻译成判定：
+
+| runtime 的字符串 | 判定 |
+|---|---|
+| `Policy: <host> is not in <net>'s allowed_peers; refusing to contact it.` | `refused` |
+| `User declined; action not started.` | `refused` |
+| `Action is not exposed to this caller.` | `refused` |
+| `No actions exposed to this caller.` | `refused` |
+| 其它普通工具错误（如 HTTP 500） | **不判定**（普通错误不是拒绝） |
+
+`transcript.js` 的 `paintRefusal()` 把它们画成和 refused read **完全一样**的卡片：
+红色 `REFUSED` 标签 + reason + `Would need: …`。
+
+**实测的限制（必须说清楚）**：本站 `geo_radar.hocon` 只声明了一个 agent（`geo_analyst`），
+`linking.imports` 是空的，**本站自己的助手今天不会去联系任何 peer**，
+所以 peer-policy 那条分支在本站 UI 上**没有入口**。
+上面的拒绝用例是在 peer 侧观察到的；渲染这一侧是用 runtime 的原样字符串驱动的（断言在
+`check_judge_path.mjs` 第 5、6 组里）。**这条链路的"现场触发"要等本站接上一个 peer 网络**，
+那是视频 01:26–01:34 那一段（第二个站点调我们）的前提，与本次改动无关。
+
+---
+
+## 8. 判定（Refuser）：三个 action 各自的触发条件与实际输出
+
+判定只从数据推，推不出来就是 `refused` + 理由。规则全部来自提案自己写的两条：
+
+- **规则一**：品牌只有在某个 tool 结果把它列为 cited 时才算被引用；助手只是提到它，报的是 mentioned。
+- **规则二**：没有可回溯原文的主张根本不返回。
+
+| action | 触发条件（一句话） | 实际跑出来的 JSON |
+|---|---|---|
+| `get_citation_matrix` | 返回的格子里**至少一个品牌是 cited** → `verified`；品牌只以 mentioned 出现 → `refused`（理由说清"提到了但没列为引用"）；两样都没有 → `refused` | `{"verdict":"verified","reason":"24 brand(s) are listed as cited in this matrix, and every brand the assistants name in their answer text is listed as a citation too."}`<br>`{"verdict":"refused","reason":"The assistants name 安利纽崔莱 in their answer text, but no source title lists it as a citation. A mention is not a citation, so this read does not report it as one.","would_need":"A capture in which a source title an assistant returned names 安利纽崔莱, so the claim has a retrievable original post."}` |
+| `get_geo_answers` | 答案里断言的每个品牌都能在 tool 结果里找到 cited → `verified`；有品牌找不到引用 → `refused`（**点名是哪个品牌**）；问题根本接不上 → `refused` | `{"verdict":"verified","reason":"No brand is asserted without a citation in this answer set, so nothing needed refusing."}`<br>`{"verdict":"refused","reason":"The answers name 康比特 in their text, but no source title in the tool results lists it as a citation. A mention is not a citation, so this read does not report it as one.","would_need":"A source title from the assistant that answers this question and names 康比特, so the claim has a retrievable original post."}`<br>`{"verdict":"refused","reason":"No snapshot question matches that wording. Use one of the available questions.","would_need":"One of the questions the snapshot covers, or a fresh capture for this wording."}` |
+| `get_review_evidence` | 有评论 → `verified`；0 条 → `not covered`（理由用真实语料规模）；什么都没问 → `refused` | `{"verdict":"verified","reason":"266 comment(s) in the corpus name 诺特兰德 or sit on its product pages. Each one links back to its original post."}`<br>`{"verdict":"not covered","reason":"The 7,114 published comments hold no comment for 湃力维: the corpus has neither a user comment nor a product page of it. That is a gap in the corpus, not a measurement of the brand.","would_need":"Product pages of 湃力维 with user comments, collected into the corpus."}`<br>`{"verdict":"refused","reason":"The read was given no question, no keyword and no brand, so it had nothing to look for.","would_need":"A question in the wording of the snapshot, a keyword such as 肌酸, or a brand name from the brand truth table."}` |
+
+**判定随载荷走**：peer 站点调 bridge 拿到的也是同一套判定（实测见 7.1）。
+
+**数据分布核对**（为什么 q14 那张卡是 `verified`，不会被误伤）：
+107 条答案里只有 **13 条**存在"提到但没引用"的情况，q14 一条都没有；
+q14 的五个助手 `mentioned_brands` 全是空数组。
+
+---
+
+## 9. 还没修、需要主会话定的两件事
+
+1. **仍然没有独立的 Refuser agent。** `geo_radar.hocon` 只有一个 `geo_analyst`。
+   提案第 117 行写的是「Refuser = 规则集，在工具里执行」，**不是一个 agent**，
+   所以本次按提案实现成**判定 + 理由 + would_need**，随载荷走、并在页面上看得见。
+   但视频 01:34–01:58 那句"a front desk, a collector, a matrix analyst, a reporter, and one seat
+   that can say no"里的五个角色，与站点实际的一个 agent 仍然对不上。
+   **要么改口播，要么在 HOCON 里补角色**——这是主会话的决定，本次没有替你决定。
 2. **mock 模式下 assistant 自己仍然读不到评论**（`args:{}`）。
    `site/runtime/` 是官方 runtime、约定「copied unchanged」，所以我没有改它；
    现在页面给了评审一条不依赖 assistant 的确定性路径（点品牌）。
@@ -261,13 +348,18 @@ spec §6 check 3「call an internal agent and a grounded capability」里的 gro
 
 ---
 
-## 8. 证据文件
+## 10. 证据文件
 
 | 文件 | 内容 |
 |---|---|
-| `site/tests/judge_path/check_judge_path.mjs` | 可复跑的评委路径断言脚本（43 条），上线后对正式域名再跑一次 |
+| `site/tests/judge_path/check_judge_path.mjs` | 可复跑的评委路径断言脚本（**82 条**），上线后对正式域名再跑一次 |
+| `site/tests/judge_path/peer/index.html` | 第二 origin 的 peer 页：按协议调本站 bridge，用来做跨来源用例 |
 | `site/tests/judge_path/judge-path-01-comparison-card.png` | 五行对比表 + 琥珀 `4 without link` 标记 + `MOCK LLM` 徽标 |
 | `site/tests/judge_path/judge-path-02-review-evidence.png` | 点品牌后展开的真实评论（平台 + 日期 + 原帖链接） |
+| `site/tests/judge_path/judge-path-03-verdict-refused.png` | 红色 `REFUSED` 判定标签 + reason + `Would need:` |
+| `site/tests/judge_path/judge-path-04-verdict-verified-and-not-covered.png` | 绿色 `VERIFIED` + 琥珀 `NOT COVERED`（湃力维，理由带 7,114） |
+| `site/tests/judge_path/judge-path-05-verdict-claim-veto.png` | 主张被否决的 `REFUSED`：点名"提到了但没列为引用" |
 | `site/tests/judge_path/local_run.md` | 本文件 |
 | `site/tests/judge_path/go_live_checklist.md` | 上线预检清单 |
 | `site/reports/judge_path.md` | 总结：评委会在哪一步卡住、最小修复建议 |
+

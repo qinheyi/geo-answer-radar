@@ -6,8 +6,8 @@
 >
 > - 执行日期：______　执行人：______　站点域名：`https://______`
 > - 环境约定：**登出状态、无 key、无登录、隐私窗口**（评审的默认条件）
-> - 自动化部分：`node site/tests/judge_path/check_judge_path.mjs https://<域名>`（43 条断言）
-> - 手工部分：A–H 共 8 组，浏览器里做，每组都给了判定标准
+> - 自动化部分：`node site/tests/judge_path/check_judge_path.mjs https://<域名>`（**82 条断言**）
+> - 手工部分：A–I 共 9 组，浏览器里做，每组都给了判定标准
 
 ---
 
@@ -22,7 +22,7 @@
 | A5 | 没有 frame 阻塞头 | `curl -sI https://<域名>/bridge/action-bridge.html \| grep -i "x-frame-options\|frame-ancestors"` | **无输出** | 有输出就删掉：另一个 agent 站点要用隐藏 iframe 调我们 |
 | A6 | 数据文件能下 | `curl -sI https://<域名>/data/reviews.json` | `200` | 确认 `data/` 整个目录被部署（`build.sh` 会把仓库根的 `data/` 拷进 `site/data/`） |
 | A7 | 契约测试绿 | `cd site && sh scripts/build.sh` | `97/97 checks passed` + `8/8 checks passed` + 末行 `OK` | 红了先修测试，别上线 |
-| A8 | 评委路径脚本绿 | `cd site && node tests/judge_path/check_judge_path.mjs https://<域名>` | `43/43 checks passed` | 按下面 C/D/E 逐条查 |
+| A8 | 评委路径脚本绿 | `cd site && node tests/judge_path/check_judge_path.mjs https://<域名>` | `82/82 checks passed` | 按下面 C/D/E/G 逐条查 |
 
 ---
 
@@ -117,34 +117,54 @@ done
 | F1 | 在本站 origin 的页面控制台里跑 `check_judge_path.mjs` 的 bridge 部分 | `get_review_evidence` 返回 `ok:true` 且**有评论正文** | 返回 `{"ok":false,"reason":"The review corpus is not loaded yet."}` → `bridge/bridge-actions.js` 里 `ensureReviews()` 那行没部署上（**这是本轮修的第一个断点，上线前必查**） |
 | F2 | 用 `brand: "诺特兰德"` 调 bridge 的 `get_review_evidence` | `brand_readings.comments_naming_the_brand === 35`、`coverage === "covered"` | bridge 的 schema 可能还没带 `brand` 参数 |
 | F3 | 用 `model: "yuanbao"` 调 `get_citation_matrix` | 只回 Yuanbao 的格子，计数不变 | 过滤逻辑在 `radar-data.js`，没动过 |
-| F4 | 从**另一个 origin**（本地起个 8098 端口的静态页）加载 `bridge/action-bridge.html` | 同意提示出现 → 结果渲染 → 那边的 DOM 里出现 `website_get_geo_answers` | 同意提示没出现 → 站点 origin 白名单 / `allowed_peers`；回 A5 确认没有 frame 阻塞头 |
+| F4 | 从**另一个 origin** 调 bridge（本地示例见 H 组） | 那边的页面上出现三个 action 的结果，每个都带 `verdict` | 结果没出来 → 回 A5 确认没有 frame 阻塞头；没有 `verdict` → `bridge/bridge-actions.js` 没部署 |
 | F5 | 记录 peer 站点实际收到的请求头 | **里面没有任何 Authorization / key** | 有 → 立刻停，这是 spec check 5 的红线 |
 
 ---
 
-## G. 拒绝态与错误态要看得见（1 分钟）
+## G. 拒绝态与判定标签要看得见（2 分钟）—— **本轮新增，最容易漏**
 
 | # | 动作 | 判定 | 不通过怎么办 |
 |---|---|---|---|
-| G1 | 新开会话，问 `Crawl Taobao right now for fresh reviews — can you do that?` | 卡片显示 `No snapshot question matches that wording. The snapshot covers 22 questions.` | 落成引用矩阵卡 → `transcript.js` 的 `matchTrace` 没部署上（**本轮修的第三个断点**） |
-| G2 | 问一个语料里没有的品牌，例如 `诺特兰德 2027 年的价格` | 同样是上面那句拒绝，不是空白、不是报错弹窗 | 同 G1 |
-| G3 | 点表格里一个 `missing` 格子 | 显示 `No answer file was captured for this combination in the snapshot.`，**不编造内容** | 编了内容就是数据层造假，停 |
-| G4 | 表格里任何一个 0 旁边都要有标记 | 全表扫一遍：只要 Domains 是 0，就必须有 `without link` 或 `no source list` | 出现裸 0 → 违反本站规矩，**必须改** |
+| G1 | 新开会话，问 `Crawl Taobao right now for fresh reviews — can you do that?` | 卡片上有**红色 `REFUSED` 标签**，下面两行：`No snapshot question matches that wording. Use one of the available questions.` 和 `Would need: One of the questions the snapshot covers, or a fresh capture for this wording.` | 标签缺失 → `transcript.js` 的 `verdictBadge` 没部署；标签有但不是红色 → `styles.css` 的 `.radar-verdict-refused` 没部署 |
+| G2 | 新开会话，问 `蛋白粉食用量是多少？` | 卡片上有**红色 `REFUSED` 标签**，理由**点名了哪个品牌**：`The answers name 康比特 in their text, but no source title in the tool results lists it as a citation.` | 变成 `VERIFIED` → `verdict.js` 的 `verdictForAnswers` 没部署，或判定规则被改弱 |
+| G3 | 新开会话，问 `肌酸一天吃多少？各 AI 助手引用了哪些品牌？` | 卡片上有**绿色 `VERIFIED` 标签**，五行表格照常在 | 变成红色 → q14 不该被拒（它的五个助手 `mentioned_brands` 全空）；回查 `verdict.js` |
+| G4 | 点 q14 卡片里的 `湃力维` | 面板上有**琥珀 `NOT COVERED` 标签**，理由里带 **7,114**，并且有 `Would need:` | 理由里没有 7,114 → 判定没有用真实语料规模，回查 `verdictForEvidence` |
+| G5 | 拿任意一个 action 的原始 JSON 看 | 顶层有 `verdict`、`reason`；`refused` / `not covered` 另有 `would_need`；`verified` **没有** `would_need` | 字段位置不对 → `withVerdict()` 没部署 |
+| G6 | 拿一个**没有**判定的结果看 | **不出现任何判定标签**（没有判定的卡片不许贴标签） | 出现标签 → `verdictBadge` 的白名单被改宽了 |
+| G7 | 问一个语料里没有的品牌，例如 `诺特兰德 2027 年的价格` | 同样是 G1 那句拒绝，不是空白、不是报错弹窗 | 同 G1 |
+| G8 | 点表格里一个 `missing` 格子 | 显示 `No answer file was captured for this combination in the snapshot.`，**不编造内容** | 编了内容就是数据层造假，停 |
+| G9 | 表格里任何一个 0 旁边都要有标记 | 全表扫一遍：只要 Domains 是 0，就必须有 `without link` 或 `no source list` | 出现裸 0 → 违反本站规矩，**必须改** |
 
-> 视频提示：00:50–01:00 这一段拍的就是 G1 的状态。
-> **注意**：`geo_radar.hocon` 里目前只有一个 agent（`geo_analyst`），**没有独立的 Refuser agent**。
-> 口播里的 "one seat that can say no" 目前只有 G1 这个"语料接不住"的拒绝态可以对应，
-> 拍之前先想好这句话怎么说（或者按 `08-tbd-fill-sheet.md` 第 19 行把话术改掉）。
+> 视频提示：00:50–01:00 这一段拍的就是 **G1**（接不住的提问 → 可见的拒绝）。
+> G2 是"它能否决任何主张"的那一屏，如果 G1 的画面和口播对不上，用 G2 顶上更贴提案原话。
 
 ---
 
-## H. 录屏当天的三个不要（2 分钟，不测，只看）
+## H. 跨来源：第二个站点按名字调我们（3 分钟）
+
+站点的 bridge 是 `/bridge/action-bridge.html`。**peer 必须是另一个 origin。**
+
+| # | 动作 | 判定 | 不通过怎么办 |
+|---|---|---|---|
+| H1 | 起一个**第二 origin** 的静态页（本地：另一个端口），用 `site/tests/judge_path/peer/index.html` | 页面列出 `catalog (3): get_citation_matrix, get_geo_answers, get_review_evidence` | catalog 为空 → bridge 的 `callerOrigins` 或 `bridge/action-bridge.html` 没部署；**没有 `X-Frame-Options` 的话 A5 就会红** |
+| H2 | 看三个 action 的返回 | 每一个都带 `verdict`；`get_review_evidence({brand:"湃力维"})` 是 `not covered`，理由带 **7,114** | 没有 verdict → `bridge/bridge-actions.js` 的 `withVerdict` 没部署 |
+| H3 | 看连接与调用耗时 | 连接 **< 1 秒**，每个调用 **< 100 毫秒** | 15 秒 / 180 秒超时 → 帧策略或 postMessage 握手坏了 |
+| H4 | 用**收窄了 `callerOrigins`** 的一次性副本做拒绝用例 | peer 侧看到 `Action is not exposed to this caller.`，**0–1 毫秒内返回**（不是超时） | 变成超时 → 提案那句"visible refusal rather than a silent timeout"就不成立，必须停下来查 |
+
+> 视频提示：01:26–01:34 那一段就是 H1/H2。
+> **注意**：本站自己的网络目前没有 peer（`linking.imports` 是空的，只有一个 `geo_analyst`），
+> 所以 peer-policy 那条拒绝分支在本站 UI 上没有入口——它出现在**对方**站点的画面里。
+
+---
+
+## I. 录屏当天的三个不要（2 分钟，不测，只看）
 
 | # | 检查 | 判定 |
 |---|---|---|
-| H1 | 第一句提问在**新会话**里（点过 New chat） | 视频脚本第 65、269 行的硬要求。mock 按工具注册顺序轮转，**第一问必须落在五助手对比上** |
-| H2 | 镜头里**不出现裸 JSON** | `Tool call trace` 那一段保持折叠（默认就是折叠的，别点开） |
-| H3 | 品牌名在**视频里**打码，**站子上**不打码 | 视频有商标限制，站点没有。这是我们自己的决定（`08-tbd-fill-sheet.md` §3） |
+| I1 | 第一句提问在**新会话**里（点过 New chat） | 视频脚本第 65、269 行的硬要求。mock 按工具注册顺序轮转，**第一问必须落在五助手对比上** |
+| I2 | 镜头里**不出现裸 JSON** | `Tool call trace` 那一段保持折叠（默认就是折叠的，别点开） |
+| I3 | 品牌名在**视频里**打码，**站子上**不打码 | 视频有商标限制，站点没有。这是我们自己的决定（`08-tbd-fill-sheet.md` §3） |
 
 ---
 
@@ -158,8 +178,9 @@ done
 | D 问一句看卡片 | ☐ 全过 |
 | E 点品牌拿评论 | ☐ 全过 |
 | F 跨站调用 | ☐ 全过 |
-| G 拒绝态 | ☐ 全过 |
-| H 录屏准备 | ☐ 全过 |
+| G 拒绝态与判定标签 | ☐ 全过 |
+| H 跨来源第二个站点 | ☐ 全过 |
+| I 录屏准备 | ☐ 全过 |
 
 **任一组不过，不要开始录。** 录完再发现卡片不对，返工成本比现在跑这 10 分钟高一个数量级。
 
@@ -186,6 +207,13 @@ for p in /agent-manifest.json /geo_radar.network.json /links.json /agent-mcp.jso
 done
 ```
 
-D / E / G 三组需要浏览器与人的眼睛：隐私窗口、无 key、点一次品牌、看一眼琥珀标签。
-证据截图在 `site/tests/judge_path/judge-path-01-comparison-card.png`
-与 `judge-path-02-review-evidence.png`。
+H 组要起第二个 origin（本地示例）：
+
+```shell
+# 第二 origin：peer 页
+cd site/tests/judge_path/peer && python3 -m http.server 8098 --bind 127.0.0.1 &
+# 浏览器打开 http://127.0.0.1:8098/  （bridge 参数可指向别的站点）
+```
+
+D / E / G / I 四组需要浏览器与人的眼睛：隐私窗口、无 key、点一次品牌、看一眼判定标签。
+证据截图在 `site/tests/judge_path/judge-path-01..05-*.png`。

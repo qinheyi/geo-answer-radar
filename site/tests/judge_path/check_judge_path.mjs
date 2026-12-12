@@ -295,12 +295,12 @@ check("a verified read carries no would_need",
   String(covered[1].would_need));
 
 // The 湃力维 case: no coverage, and the reason names the real corpus size.
-const pailiwei = probes.find(([, result]) => result.verdict === "not covered");
+const noCoverage = probes.find(([, result]) => result.verdict === "not covered");
 check("the 湃力维 read is not covered, and its reason names the real corpus size",
-  pailiwei[1].verdict === "not covered"
-    && pailiwei[1].reason.includes("7,114")
-    && /no comment for 湃力维/.test(pailiwei[1].reason),
-  pailiwei[1].reason);
+  noCoverage[1].verdict === "not covered"
+    && noCoverage[1].reason.includes("7,114")
+    && /no comment for 湃力维/.test(noCoverage[1].reason),
+  noCoverage[1].reason);
 
 // The verdict travels in the payload, so a peer site learns it too.
 const bridgeVerdict = await call(bridge.get_review_evidence, { brand: "湃力维" });
@@ -371,7 +371,9 @@ const { TranscriptRenderer } = await import(path.join(SITE_DIR, "transcript.js")
 const renderer = new TranscriptRenderer([]);
 
 function verdictNodes(card) {
-  return walk(card).filter((node) => String(node.className).includes("radar-verdict"));
+  // The label box itself, not its tag, reason and would-need children: the
+  // class list is checked token by token, so radar-verdict-tag does not count.
+  return walk(card).filter((node) => String(node.className).split(/\s+/).includes("radar-verdict"));
 }
 
 for (const [expected, result] of probes) {
