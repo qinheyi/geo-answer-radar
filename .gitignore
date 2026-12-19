@@ -68,3 +68,10 @@ submissions/cognizant/08-citation-audit.md
 submissions/cognizant/08-tbd-fill-sheet.md
 submissions/cognizant/payout.md
 submissions/cognizant/stage-one-checklist.md
+
+# These three are production documents, not submitted artifacts — their own
+# headers say so ("not a submitted artifact", "不提交，也不上传 Devpost").
+# They are Eason's reading and rehearsal material, so they stay local.
+submissions/cognizant/03_demo-video-script_v3.md
+submissions/cognizant/04_qa-answers_v3.md
+submissions/cognizant/05-cn-mirror_v3.md
